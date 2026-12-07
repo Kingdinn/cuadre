@@ -35,6 +35,16 @@ export interface AgentRun {
 }
 
 const MAX_STEPS = 12;
+
+/** Never forward configured secrets to the model, traces or logs. */
+export function redact(text: string, env: Record<string, string | undefined> = process.env): string {
+  let out = text;
+  for (const k of ["COINGECKO_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"]) {
+    const v = env[k];
+    if (v && v.length >= 8) out = out.split(v).join("[REDACTED]");
+  }
+  return out.replace(/(x_cg_pro_api_key|key|api_key)=[^&\s"]+/gi, "$1=[REDACTED]");
+}
 const MAX_MEMO_REJECTIONS = 2;
 
 export async function runAgent(source: DataSource, provider: LlmProvider): Promise<AgentRun> {
@@ -64,6 +74,7 @@ export async function runAgent(source: DataSource, provider: LlmProvider): Promi
         return JSON.stringify({ covered: n.covered, note: n.note });
       }
       case "run_close": {
+        if (run.memo) return JSON.stringify({ error: "Memo already accepted; the close is frozen." });
         if (!state.opening || !state.closing || !state.transfers) return JSON.stringify({ error: "Load opening, closing and transfers first." });
         const input: CloseInput = {
           wallet: source.wallet,
@@ -109,13 +120,15 @@ export async function runAgent(source: DataSource, provider: LlmProvider): Promi
     }
     messages.push({ role: "assistant", content: resp.content, tool_calls: resp.toolCalls.map((c) => ({ id: c.id, type: "function" as const, function: { name: c.name, arguments: c.arguments } })) });
     for (const call of resp.toolCalls) {
+      // Freeze the run as soon as a memo is accepted or rejections are exhausted.
+      if (run.memo || rejections >= MAX_MEMO_REJECTIONS) break;
       let out: string;
       let ok = true;
       try {
         out = await exec(call.name, call.arguments);
         ok = !out.includes('"error"') && !out.includes('"accepted":false');
       } catch (e) {
-        out = JSON.stringify({ error: (e as Error).message });
+        out = JSON.stringify({ error: redact((e as Error).message) });
         ok = false;
       }
       run.steps.push({ tool: call.name, input: call.arguments, outputSummary: out.slice(0, 400), ok });

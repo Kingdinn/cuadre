@@ -10,8 +10,21 @@ import type {
   UsdBridge,
 } from "./types";
 
-/** Native SOL mint id used by Solana tooling (wrapped SOL). Native SOL holdings use this id. */
-export const NATIVE_SOL_MINT = "So11111111111111111111111111111111111111112";
+/** Native SOL is not an SPL mint. We give it its own asset id so it never merges with wrapped SOL (WSOL). */
+export const NATIVE_SOL_MINT = "native:SOL";
+
+/** Fact-key segment: the symbol when unique and safe, otherwise symbol + mint prefix. */
+export function factKeys(mints: { mint: string; symbol: string }[]): Map<string, string> {
+  const safe = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, "_") || "TOKEN";
+  const count = new Map<string, number>();
+  for (const m of mints) count.set(safe(m.symbol), (count.get(safe(m.symbol)) ?? 0) + 1);
+  const out = new Map<string, string>();
+  for (const m of mints) {
+    const base = safe(m.symbol);
+    out.set(m.mint, count.get(base)! > 1 ? `${base}_${safe(m.mint.slice(0, 6))}` : base);
+  }
+  return out;
+}
 
 /**
  * Deterministic period close. Pure function: same input, same output.
@@ -37,6 +50,8 @@ export function computeClose(input: CloseInput): CloseResult {
 
   const lines: RollForwardLine[] = [];
   const findings: Finding[] = [];
+  const metaOf = (mint: string) => closeBy.get(mint) ?? openBy.get(mint) ?? input.transfers.find((t) => t.mint === mint);
+  const keys = factKeys([...mints].map((mint) => ({ mint, symbol: metaOf(mint)?.symbol ?? mint.slice(0, 6) })));
 
   for (const mint of [...mints].sort()) {
     const o = openBy.get(mint);
@@ -71,7 +86,7 @@ export function computeClose(input: CloseInput): CloseResult {
 
     const usd = bridgeUsd(o, c, openingRaw, closingRaw, inflowRaw - outflowRaw, differenceRaw, decimals);
 
-    const key = `line.${symbol}`;
+    const key = `line.${keys.get(mint)}`;
     const tok = (raw: bigint) => fmt(rawToTokens(raw, decimals), Math.min(decimals, 6));
     addFact({ id: `${key}.opening`, label: `${symbol} opening balance`, value: tok(openingRaw), unit: "tokens", evidence: o ? [o.evidence] : [] });
     addFact({ id: `${key}.inflow`, label: `${symbol} inflows`, value: tok(inflowRaw), unit: "tokens", evidence: tx.filter((t) => t.direction === "in").map((t) => t.evidence) });
@@ -126,7 +141,7 @@ export function computeClose(input: CloseInput): CloseResult {
   if (pricedTotal.gt(0)) {
     for (const h of priced) {
       const pct = valueOf(h).div(pricedTotal).mul(100);
-      const id = `risk.${h.symbol}.sharePct`;
+      const id = `risk.${keys.get(h.mint)}.sharePct`;
       addFact({ id, label: `${h.symbol} share of priced value`, value: fmt(pct), unit: "pct", evidence: [h.evidence] });
       const isStable = input.policy.stablecoinMints.includes(h.mint);
       if (!isStable && pct.gt(input.policy.maxSingleTokenPct)) {
@@ -134,7 +149,7 @@ export function computeClose(input: CloseInput): CloseResult {
       }
       if (h.totalReserveUsd && new Decimal(h.totalReserveUsd).gt(0)) {
         const liq = valueOf(h).div(h.totalReserveUsd).mul(100);
-        const lid = `risk.${h.symbol}.positionToReservePct`;
+        const lid = `risk.${keys.get(h.mint)}.positionToReservePct`;
         // Liquidity SIGNAL, not a realizable price.
         addFact({ id: lid, label: `${h.symbol} position / pool reserve (liquidity signal)`, value: fmt(liq), unit: "pct", evidence: [h.evidence] });
         if (liq.gt(input.policy.liquidityAlertPct)) {

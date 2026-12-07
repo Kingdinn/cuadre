@@ -15,9 +15,22 @@ export interface VerifyResult {
 }
 
 const PLACEHOLDER = /\{\{fact:([A-Za-z0-9_.\-]+)\}\}/g;
-const BASE58_ADDR = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g;
-const ISO_DATE = /\b\d{4}-\d{2}-\d{2}(T[0-9:.]+Z?)?\b/g;
-const NUMBER = /(?<![A-Za-z_])[-+]?\$?\d[\d,]*(\.\d+)?%?/g;
+/** Any digit in any script (ASCII, fullwidth, Arabic-Indic...) left after stripping allowed tokens is rejected. */
+const ANY_DIGIT_RUN = /[\p{Nd}\p{No}]+[\p{Nd}\p{No}.,%]*/gu;
+
+function escapeRe(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Only identifiers that come from the data itself may contain digits: wallet, mints, symbols, period dates. */
+function allowedTokens(result: CloseResult): string[] {
+  const t = new Set<string>([result.wallet, result.periodStart, result.periodEnd, result.periodStart.slice(0, 10), result.periodEnd.slice(0, 10)]);
+  for (const l of result.lines) {
+    t.add(l.mint);
+    t.add(l.symbol);
+  }
+  return [...t].filter(Boolean).sort((a, b) => b.length - a.length);
+}
 
 export function verifyMemo(memo: string, result: CloseResult): VerifyResult {
   const errors: string[] = [];
@@ -25,17 +38,28 @@ export function verifyMemo(memo: string, result: CloseResult): VerifyResult {
 
   for (const m of memo.matchAll(PLACEHOLDER)) {
     const id = m[1];
-    if (!result.facts[id]) errors.push(`Unknown fact: ${id}`);
+    if (!Object.hasOwn(result.facts, id)) errors.push(`Unknown fact: ${id}`);
     else usedFacts.push(id);
   }
 
-  const stripped = memo.replace(PLACEHOLDER, " ").replace(BASE58_ADDR, " ").replace(ISO_DATE, " ");
-  for (const m of stripped.matchAll(NUMBER)) {
-    errors.push(`Unsupported number typed by the model: "${m[0].trim()}" (use a {{fact:...}} placeholder)`);
+  if (memo.trim().length === 0) errors.push("Empty memo.");
+
+  let stripped = memo.normalize("NFKC").replace(PLACEHOLDER, " ");
+  for (const tok of allowedTokens(result)) {
+    stripped = stripped.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(tok)}(?![\\p{L}\\p{N}])`, "gu"), " ");
+  }
+  for (const m of stripped.matchAll(ANY_DIGIT_RUN)) {
+    errors.push(`Unsupported number typed by the model: "${m[0]}" (use a {{fact:...}} placeholder)`);
+  }
+
+  // Coverage: every finding must be addressed with at least one of its facts.
+  const used = new Set(usedFacts);
+  for (const f of result.findings) {
+    if (!f.factIds.some((id) => used.has(id))) errors.push(`Finding ${f.code}${f.symbol ? ` (${f.symbol})` : ""} is not covered: cite one of ${f.factIds.join(", ")}`);
   }
 
   const rendered = memo.replace(PLACEHOLDER, (_all, id: string) => {
-    const f = result.facts[id];
+    const f = Object.hasOwn(result.facts, id) ? result.facts[id] : undefined;
     if (!f) return `[UNKNOWN FACT ${id}]`;
     const unit = f.unit === "USD" ? " USD" : f.unit === "pct" ? "%" : f.unit === "months" ? " months" : "";
     return `${f.value}${unit} [${id}]`;

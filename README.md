@@ -67,6 +67,6 @@ tests/            vitest
 
 ## Status
 
-Day 1 scaffold (7 Dec 2026): engine, verifier, agent loop with scripted provider, fixtures mode, CLI and page. Next: live data, opening snapshot job, real LLM providers, recorded live run, screenshots.
+Day 1 scaffold (7 Dec 2026): engine, verifier, agent loop with scripted provider, fixtures mode, CLI and page. Next steps and open review items: [docs/BACKLOG.md](docs/BACKLOG.md).
 
 License: MIT.

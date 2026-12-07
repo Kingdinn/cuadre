@@ -43,16 +43,43 @@ describe("deterministic close", () => {
 
 describe("verifier", () => {
   const r = computeClose(input);
-  it("accepts placeholders that exist", () => {
-    expect(verifyMemo("JUP difference: {{fact:line.JUP.difference}}", r).ok).toBe(true);
+  const covering = r.findings.map((f) => `${f.code}: {{fact:${f.factIds[0]}}}`).join("\n");
+  it("accepts a memo whose figures are all placeholders and covers every finding", () => {
+    expect(verifyMemo(covering, r).ok).toBe(true);
+  });
+  it("rejects a memo that skips a finding", () => {
+    const v = verifyMemo("JUP difference: {{fact:line.JUP.difference}}", r);
+    expect(v.ok).toBe(false);
+    expect(v.errors.join(" ")).toMatch(/not covered/);
+  });
+  it("rejects empty memos, digits glued to words, fullwidth digits and inherited keys", () => {
+    expect(verifyMemo("", r).ok).toBe(false);
+    expect(verifyMemo(`${covering}\nWe hold USD7 more.`, r).ok).toBe(false);
+    expect(verifyMemo(`${covering}\nWe hold ９９９ tokens.`, r).ok).toBe(false);
+    expect(verifyMemo(`${covering}\n{{fact:constructor}}`, r).ok).toBe(false);
+  });
+  it("allows identifiers from the data (wallet, period dates)", () => {
+    expect(verifyMemo(`${covering}\nWallet ${r.wallet}, period ${r.periodStart.slice(0, 10)}.`, r).ok).toBe(true);
   });
   it("rejects a number typed by the model", () => {
-    const v = verifyMemo("The treasury holds 668050 USD.", r);
+    const v = verifyMemo(`${covering}\nThe treasury holds 668050 USD.`, r);
     expect(v.ok).toBe(false);
     expect(v.errors[0]).toMatch(/Unsupported number/);
   });
   it("rejects unknown facts", () => {
     expect(verifyMemo("{{fact:made.up}}", r).ok).toBe(false);
+  });
+});
+
+describe("fact ids", () => {
+  it("do not collide when two mints share a symbol", () => {
+    const dup = JSON.parse(JSON.stringify(input)) as CloseInput;
+    const extra = { ...dup.closing.holdings[0], mint: "OtherUSDCmint111", amountRaw: "1" };
+    dup.opening.holdings.push({ ...extra });
+    dup.closing.holdings.push({ ...extra });
+    const r = computeClose(dup);
+    const ids = Object.keys(r.facts).filter((k) => k.endsWith(".closing") && k.includes("USDC"));
+    expect(ids.length).toBe(2);
   });
 });
 

@@ -51,6 +51,7 @@ export class OpenAICompatibleProvider implements LlmProvider {
 
   async chat(messages: ChatMessage[], tools: ToolSpec[]): Promise<ChatResponse> {
     const res = await fetch(`${this.baseUrl}/chat/completions`, {
+      signal: AbortSignal.timeout(60_000),
       method: "POST",
       headers: { "content-type": "application/json", ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
       body: JSON.stringify({
@@ -61,7 +62,7 @@ export class OpenAICompatibleProvider implements LlmProvider {
         temperature: 0,
       }),
     });
-    if (!res.ok) throw new Error(`${this.name} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) throw new Error(`${this.name} LLM HTTP ${res.status}`);
     const json = await res.json();
     const msg = json.choices?.[0]?.message ?? {};
     return {

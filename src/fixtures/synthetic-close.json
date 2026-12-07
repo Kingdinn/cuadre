@@ -27,7 +27,7 @@
     "evidence": "fx.open.rpc",
     "holdings": [
       { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "amountRaw": "250000000000", "priceUsd": "1.00", "coingeckoCoinId": "usd-coin", "totalReserveUsd": null, "evidence": "fx.open.prices" },
-      { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "decimals": 9, "amountRaw": "1200000000000", "priceUsd": "140.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.open.prices" },
+      { "mint": "native:SOL", "symbol": "SOL", "decimals": 9, "amountRaw": "1200000000000", "priceUsd": "140.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.open.prices" },
       { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "decimals": 6, "amountRaw": "400000000000", "priceUsd": "0.50", "coingeckoCoinId": "jupiter-exchange-solana", "totalReserveUsd": "3000000", "evidence": "fx.open.prices" },
       { "mint": "synthetic-longtail-mint", "symbol": "LTX", "decimals": 9, "amountRaw": "5000000000000000", "priceUsd": "0.021", "coingeckoCoinId": null, "totalReserveUsd": "150000", "evidence": "fx.open.prices" },
       { "mint": "synthetic-unpriced-mint", "symbol": "NOPX", "decimals": 6, "amountRaw": "1000000000", "priceUsd": null, "coingeckoCoinId": null, "totalReserveUsd": null, "evidence": "fx.open.prices" }
@@ -40,7 +40,7 @@
     "evidence": "fx.close.cg",
     "holdings": [
       { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "amountRaw": "225000000000", "priceUsd": "1.00", "coingeckoCoinId": "usd-coin", "totalReserveUsd": null, "evidence": "fx.close.cg" },
-      { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "decimals": 9, "amountRaw": "1150000000000", "priceUsd": "150.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.close.cg" },
+      { "mint": "native:SOL", "symbol": "SOL", "decimals": 9, "amountRaw": "1150000000000", "priceUsd": "150.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.close.cg" },
       { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "decimals": 6, "amountRaw": "379000000000", "priceUsd": "0.45", "coingeckoCoinId": "jupiter-exchange-solana", "totalReserveUsd": "3000000", "evidence": "fx.close.cg" },
       { "mint": "synthetic-longtail-mint", "symbol": "LTX", "decimals": 9, "amountRaw": "5000000000000000", "priceUsd": "0.02", "coingeckoCoinId": null, "totalReserveUsd": "150000", "evidence": "fx.close.cg" },
       { "mint": "synthetic-unpriced-mint", "symbol": "NOPX", "decimals": 6, "amountRaw": "1000000000", "priceUsd": null, "coingeckoCoinId": null, "totalReserveUsd": null, "evidence": "fx.close.cg" }
