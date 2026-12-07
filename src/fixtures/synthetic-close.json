@@ -1,0 +1,54 @@
+{
+  "_notice": "SYNTHETIC FIXTURE for engine tests and judge replay without API keys. Wallet, balances, prices and transfers are invented and labelled as such. It will be complemented by a RECORDED LIVE RUN (real public wallet, real CoinGecko + Solana RPC responses) before submission.",
+  "dataLabel": "SYNTHETIC FIXTURE — invented numbers, not a real wallet",
+  "wallet": "SYNTHETIC-DEMO-TREASURY",
+  "periodStart": "2026-12-08T12:00:00Z",
+  "periodEnd": "2026-12-13T12:00:00Z",
+  "nativeSolCovered": false,
+  "policy": {
+    "monthlyBudgetUsd": "40000",
+    "maxSingleTokenPct": 25,
+    "liquidityAlertPct": 10,
+    "stablecoinMints": ["EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"]
+  },
+  "evidence": [
+    { "id": "fx.open.rpc", "source": "fixture", "endpoint": "RPC getTokenAccountsByOwner + getBalance (opening snapshot)", "params": { "wallet": "SYNTHETIC-DEMO-TREASURY" }, "fetchedAt": "2026-12-08T12:00:00Z", "note": "synthetic" },
+    { "id": "fx.open.prices", "source": "fixture", "endpoint": "GET /onchain/simple/networks/solana/token_price/{addresses}", "params": { "include_total_reserve_in_usd": "true" }, "fetchedAt": "2026-12-08T12:00:05Z", "note": "synthetic" },
+    { "id": "fx.close.cg", "source": "fixture", "endpoint": "GET /onchain/wallets/{address}/balances", "params": { "networks": "solana" }, "fetchedAt": "2026-12-13T12:00:00Z", "jsonPath": "/data/attributes/balances", "note": "synthetic" },
+    { "id": "fx.tx.1", "source": "fixture", "endpoint": "GET /onchain/networks/solana/wallets/{address}/transfers", "params": { "from": "2026-12-08T12:00", "to": "2026-12-13T12:00" }, "fetchedAt": "2026-12-13T12:00:10Z", "jsonPath": "/data/0", "note": "synthetic" },
+    { "id": "fx.tx.2", "source": "fixture", "endpoint": "GET /onchain/networks/solana/wallets/{address}/transfers", "params": { "from": "2026-12-08T12:00", "to": "2026-12-13T12:00" }, "fetchedAt": "2026-12-13T12:00:10Z", "jsonPath": "/data/1", "note": "synthetic" },
+    { "id": "fx.tx.3", "source": "fixture", "endpoint": "GET /onchain/networks/solana/wallets/{address}/transfers", "params": { "from": "2026-12-08T12:00", "to": "2026-12-13T12:00" }, "fetchedAt": "2026-12-13T12:00:10Z", "jsonPath": "/data/2", "note": "synthetic" },
+    { "id": "user.policy", "source": "user-input", "endpoint": "policy form", "params": {}, "fetchedAt": "2026-12-13T12:00:00Z", "note": "user assumption" }
+  ],
+  "opening": {
+    "wallet": "SYNTHETIC-DEMO-TREASURY",
+    "takenAt": "2026-12-08T12:00:00Z",
+    "source": "fixture",
+    "evidence": "fx.open.rpc",
+    "holdings": [
+      { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "amountRaw": "250000000000", "priceUsd": "1.00", "coingeckoCoinId": "usd-coin", "totalReserveUsd": null, "evidence": "fx.open.prices" },
+      { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "decimals": 9, "amountRaw": "1200000000000", "priceUsd": "140.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.open.prices" },
+      { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "decimals": 6, "amountRaw": "400000000000", "priceUsd": "0.50", "coingeckoCoinId": "jupiter-exchange-solana", "totalReserveUsd": "3000000", "evidence": "fx.open.prices" },
+      { "mint": "synthetic-longtail-mint", "symbol": "LTX", "decimals": 9, "amountRaw": "5000000000000000", "priceUsd": "0.021", "coingeckoCoinId": null, "totalReserveUsd": "150000", "evidence": "fx.open.prices" },
+      { "mint": "synthetic-unpriced-mint", "symbol": "NOPX", "decimals": 6, "amountRaw": "1000000000", "priceUsd": null, "coingeckoCoinId": null, "totalReserveUsd": null, "evidence": "fx.open.prices" }
+    ]
+  },
+  "closing": {
+    "wallet": "SYNTHETIC-DEMO-TREASURY",
+    "takenAt": "2026-12-13T12:00:00Z",
+    "source": "fixture",
+    "evidence": "fx.close.cg",
+    "holdings": [
+      { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "amountRaw": "225000000000", "priceUsd": "1.00", "coingeckoCoinId": "usd-coin", "totalReserveUsd": null, "evidence": "fx.close.cg" },
+      { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "decimals": 9, "amountRaw": "1150000000000", "priceUsd": "150.00", "coingeckoCoinId": "solana", "totalReserveUsd": null, "evidence": "fx.close.cg" },
+      { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "decimals": 6, "amountRaw": "379000000000", "priceUsd": "0.45", "coingeckoCoinId": "jupiter-exchange-solana", "totalReserveUsd": "3000000", "evidence": "fx.close.cg" },
+      { "mint": "synthetic-longtail-mint", "symbol": "LTX", "decimals": 9, "amountRaw": "5000000000000000", "priceUsd": "0.02", "coingeckoCoinId": null, "totalReserveUsd": "150000", "evidence": "fx.close.cg" },
+      { "mint": "synthetic-unpriced-mint", "symbol": "NOPX", "decimals": 6, "amountRaw": "1000000000", "priceUsd": null, "coingeckoCoinId": null, "totalReserveUsd": null, "evidence": "fx.close.cg" }
+    ]
+  },
+  "transfers": [
+    { "txSignature": "synthetic-tx-1", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "direction": "out", "amountRaw": "30000000000", "blockTime": "2026-12-09T15:00:00Z", "counterparty": "synthetic-payroll", "evidence": "fx.tx.1" },
+    { "txSignature": "synthetic-tx-2", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "decimals": 6, "direction": "in", "amountRaw": "5000000000", "blockTime": "2026-12-10T10:00:00Z", "counterparty": "synthetic-grant", "evidence": "fx.tx.2" },
+    { "txSignature": "synthetic-tx-3", "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "decimals": 6, "direction": "out", "amountRaw": "20000000000", "blockTime": "2026-12-11T18:00:00Z", "counterparty": "synthetic-contributor", "evidence": "fx.tx.3" }
+  ]
+}
